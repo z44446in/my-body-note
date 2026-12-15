@@ -51,6 +51,14 @@ nav button[aria-current=page]{background:var(--soft);color:var(--brand)}
 <style>
 main{padding-bottom:48px}
 section.view{padding-top:18px}
+.sig{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:12px 14px;background:var(--card);border:1.5px solid var(--line);margin:12px 0}
+.sig p{margin:4px 0 0;font-size:14px}
+.sig summary{cursor:pointer;font-size:14px;color:var(--brand);margin-top:6px}
+.lamp{display:flex;flex-direction:column;gap:5px;background:#1d2a24;border-radius:12px;padding:6px;flex:none}
+.lamp i{width:16px;height:16px;border-radius:50%;background:#43534b}
+.sig.red{border-color:#ff5a4f}.sig.red .r{background:#ff5a4f;box-shadow:0 0 8px #ff5a4f}
+.sig.yellow{border-color:#f5b400}.sig.yellow .y{background:#ffc83d;box-shadow:0 0 8px #ffc83d}
+.sig.green .g{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
 .warn{background:var(--warn);color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:16px}
 .warn b{display:block;font-size:18px}
 .warn a{color:#fff;font-weight:700}
@@ -80,6 +88,7 @@ h2{font-size:26px;margin:18px 0 8px}
   <div id="remind"></div>
   <div class="row2"><h2 id="todayTitle">오늘</h2><span class="mut" id="streakTxt"></span></div>
   <div class="streak" id="streak" aria-label="최근 14일 기록 스티커"></div>
+  <div id="sigBox"></div>
   <div class="big">
     <button id="bPain">지금 아파요<span>통증이 있을 때 바로 눌러요</span></button>
     <button id="bOk">오늘은 괜찮아요<span>안 아픈 날도 꼭 적어요</span></button>
@@ -143,6 +152,8 @@ details.once summary span{font-weight:400;color:var(--mut);margin-left:6px}
       <div class="chips" id="fQual"></div>
       <div class="g2"><label><span class="lab">아프기 시작한 시각</span><input type="time" id="fStart"></label>
       <label><span class="lab">얼마나 이어졌어요?</span><select id="fDur"><option value="">고르기</option><option>30분 미만</option><option>30분~1시간</option><option>1~3시간</option><option>3시간 이상</option><option>아직 아파요</option></select></label></div>
+      <span class="lab">통증 때문에 학교생활은요?</span>
+      <div class="chips" id="fSchool"></div>
     </div>
   </fieldset>
   <fieldset><legend>2. 먹은 것 *</legend>
@@ -265,6 +276,11 @@ details.once summary span{font-weight:400;color:var(--mut);margin-left:6px}
     <label><span class="lab">보호자 전화번호(경고증상 때 보여줘요)</span><input type="tel" id="stPhone" placeholder="010-0000-0000"></label>
     <p class="mut">이름은 받지 않아요.</p>
   </div>
+  <div class="set"><h3>진료 기록</h3>
+    <p class="mut">진료를 받았다면 날짜와 의사 선생님 말씀을 적어 두세요. 신호등이 그날부터 다시 세고, 보고서에 진료 전후가 함께 나와요.</p>
+    <label><span class="lab">진료 받은 날</span><input type="date" id="stVisit"></label>
+    <label><span class="lab">의사 선생님 말씀(진단, 지켜야 할 것)</span><textarea id="stVisitNote" placeholder="예: 우유는 2주 동안 빼 보고 다시 오기"></textarea></label>
+  </div>
   <div class="set"><h3>기록하는 사람</h3>
     <p class="mut">엄마도 같은 증상이 있다면 따로 기록할 수 있어요.</p>
     <div id="profList"></div>
@@ -316,8 +332,10 @@ const QUALS = ["쿡쿡 찌름", "부글부글", "쥐어짜듯", "찌릿찌릿", 
 const TAGS = ["유제품", "찬 것", "기름진 것", "매운 것", "카페인"];
 const NOFOOD = "먹은 거 없음";
 const IS_GH = true;
+const SCHOOL = ["없었어요", "보건실에 갔어요", "수업을 빠졌어요", "조퇴나 결석했어요"];
+const missSchool = (e) => e.pain === 1 && (e.school === SCHOOL[2] || e.school === SCHOOL[3]);
 const COPES = ["온열팩", "휴식", "화장실", "약", "아무것도 안 함"];
-const WARNS = [["fever", "38℃ 이상 열이 나요"], ["vomit", "계속 토해요"], ["rlq", "오른쪽 아랫배만 아프거나 걸을 때 배가 울려요"], ["over24", "24시간 넘게 아파요"]];
+const WARNS = [["fever", "38℃ 이상 열이 나요"], ["vomit", "계속 토해요"], ["rlq", "오른쪽 아랫배만 아프거나 걸을 때 배가 울려요"], ["over24", "24시간 넘게 아파요"], ["night", "자다가 배가 아파서 깼어요"]];
 const BRIS = [[1, "딱딱한 덩어리"], [2, "울퉁불퉁 소시지"], [3, "금 간 소시지"], [4, "매끈한 소시지"], [5, "말랑한 조각"], [6, "흐물흐물"], [7, "물 같음"], [0, "오늘 안 봤어요"]];
 const BSVG = {
   1: '<circle cx="10" cy="17" r="5"/><circle cx="22" cy="12" r="4.5"/><circle cx="32" cy="19" r="5"/><circle cx="43" cy="12" r="4.5"/><circle cx="54" cy="18" r="4.5"/>',
@@ -390,11 +408,34 @@ function day(date) {
     tags, sleepH, bf: last((e) => e.bf), coffee, energy,
     stool: es.filter((e) => e.bris > 0).map((e) => e.bris),
     complete: es.some((e) => e.pain !== null && e.pain !== undefined) && es.some((e) => (e.food || "").trim() || (e.tags || []).length) && es.some((e) => e.bris !== null && e.bris !== undefined),
-    warn: es.some(isWarn),
+    warn: es.some(isWarn), miss: es.some(missSchool),
   };
 }
 const isWarn = (e) => (e.pain === 1 && e.nrs >= 7) || e.blood || Object.values(e.warn || {}).some(Boolean);
 function range(a, b) { const out = []; for (let d = a; d <= b; d = addDays(d, 1)) out.push(d); return out; }
+
+// 진료 연계 신호등: 진단이 아니라 진료 받을 때를 알려 주는 기준
+// 빨강 = 경고증상(최근 7일), 노랑 = 최근 28일 중 아픈 날 4일 이상(Rome IV 빈도) 또는 통증으로 수업이나 학교를 빠진 날 있음(일상 지장)
+const visitOf = () => (S.visits || {})[S.cur] || null;
+function signal(end) {
+  end = end || today();
+  const v = visitOf(), after = !!(v && v.date && v.date <= end);
+  let a = addDays(end, -27); if (after && v.date > a) a = v.date;
+  const ds = range(a, end).map(day).filter(Boolean), n = range(a, end).length;
+  const pain = ds.filter((d) => d.pain).length, miss = ds.filter((d) => d.miss).length, rec = ds.length;
+  const red = range(addDays(end, -6), end).some((x) => { const d = day(x); return d && d.warn; });
+  let lv, title, msg, cmp = "";
+  const what = `최근 ${n}일 중 아픈 날 ${pain}일${miss ? `, 통증 때문에 수업이나 학교를 빠진 날 ${miss}일` : ""}`;
+  if (red) { lv = "red"; title = "바로 알려요"; msg = "최근 7일 안에 경고증상이 있었어요. 참지 말고 보건실이나 보호자에게 바로 알리고 진료를 받아요."; }
+  else if (pain >= 4 || miss >= 1) { lv = "yellow"; title = after ? "다음 진료 때 꼭 보여 줘요" : "병원에서 확인받아 볼 때예요"; msg = after ? `진료 뒤에도 ${what}이에요. 의사 선생님 말씀대로 하고 있는지 보고, 다음 진료 때 이 기록을 보여 줘요. 더 심해지면 기다리지 말고 진료를 받아요.` : `${what}이에요. 한 달에 4일 이상 되풀이되는 복통은 원인을 확인받는 게 좋아요. 보호자에게 PDF를 보여 주고 진료를 예약해요.`; }
+  else if (rec < 7) { lv = "gray"; title = "기록을 모으는 중"; msg = `지금까지 ${rec}일 기록했어요. 7일 넘게 쌓이면 신호등이 켜져요.`; }
+  else { lv = "green"; title = after ? "진료 뒤 관리가 잘 되고 있어요" : "지금처럼 기록해요"; msg = `${what}이에요. 기록과 내가 고른 예방 행동을 이어가요.`; }
+  if (after) { const pre = range(addDays(v.date, -28), addDays(v.date, -1)).map(day).filter(Boolean); cmp = `진료 전 28일 아픈 날 ${pre.filter((d) => d.pain).length}일 → 진료 뒤 ${n}일 아픈 날 ${pain}일`; }
+  return { lv, title, msg, cmp, after, v };
+}
+function sigHtml(s, more) {
+  return `<div class="sig ${s.lv}"><div class="lamp" aria-hidden="true"><i class="r"></i><i class="y"></i><i class="g"></i></div><div><b>${esc(s.title)}</b><p>${esc(s.msg)}</p>${s.cmp ? `<p class="mut">${esc(s.cmp)}</p>` : ""}${more ? `<details><summary>신호등 기준 보기</summary><p class="mut">빨강: 열, 반복 구토, 피가 섞이거나 검은 변, 오른쪽 아랫배 통증, 자다가 아파서 깸, 24시간 넘는 통증, 통증 7점 이상 중 하나.<br>노랑: 최근 28일 중 아픈 날이 4일 이상이거나, 통증 때문에 수업이나 학교를 빠진 날이 있을 때.<br>초록: 그 밖의 경우. 진료를 받은 날을 설정에 적으면 그날부터 다시 셉니다.<br>이 신호등은 진단이 아니라 진료를 받아 볼 때를 알려 주는 기준이에요.</p></details>` : ""}</div></div>`;
+}
 
 // 다이얼로그(브라우저 confirm 대신)
 function ask(t, b, yes = "확인") {
@@ -442,6 +483,7 @@ function renderToday() {
   if (!canSave) $("remind").innerHTML += `<div class="note">이 화면에서는 기록을 저장할 수 없어요. 앱을 브라우저에서 직접 열어 주세요.</div>`;
   const days = range(addDays(t, -13), t), st = STICKERS[S.settings.sticker || 0];
   $("streak").innerHTML = days.map((x) => { const y = day(x); return `<i class="${y && y.complete ? "on" : ""}${y && y.pain ? " pain" : ""}" title="${md(x)}">${y && y.complete ? st : ""}</i>`; }).join("");
+  $("sigBox").innerHTML = sigHtml(signal());
   const n = streakN();
   $("streakTxt").textContent = n ? `${n}일 연속 기록 중` : "오늘부터 시작해요";
   const pend = mine().filter((e) => e.cope && e.cope.length && !e.cope.includes("아무것도 안 함") && !e.eff && e.date >= addDays(t, -1));
@@ -452,6 +494,7 @@ function entHtml(e) {
   const bits = [];
   if (e.pain === 1) bits.push(`${(e.area || []).join(", ") || "부위 미입력"} ${(e.qual || []).join(", ")} ${e.dur ? "(" + e.dur + ")" : ""}`);
   if (e.food || (e.tags || []).length) bits.push(`먹은 것: ${e.food || ""} ${(e.tags || []).length ? "[" + e.tags.join(", ") + "]" : ""}`);
+  if (e.pain === 1 && e.school && e.school !== SCHOOL[0]) bits.push(`학교: ${e.school}`);
   if (e.bris > 0) bits.push(`대변 ${e.bris}형 ${e.stoolN || 1}회${e.blood ? ", 피 또는 검은 변" : ""}`);
   if (e.cope && e.cope.length) bits.push(`대처: ${e.cope.join(", ")}${e.med ? " (" + e.med + (e.medN ? " " + e.medN + "알" : "") + ")" : ""}${e.eff ? " → " + EFF[e.eff] : ""}`);
   const tag = e.pain === 1 ? `<span class="pill" style="background:${nrsColor(e.nrs)};color:${e.nrs >= 4 ? "#fff" : "#18202e"}">${face(e.nrs)} 통증 ${e.nrs}</span>` : `<span class="pill" style="background:var(--band)">안 아픔</span>`;
@@ -480,7 +523,7 @@ function bindChips(el, key, multi) {
   };
 }
 function openForm(pain, e) {
-  F = e ? JSON.parse(JSON.stringify(e)) : { id: "e" + Date.now(), p: S.cur, date: today(), time: nowHM(), pain, nrs: pain === 1 ? null : 0, area: [], qual: [], start: pain === 1 ? nowHM() : "", dur: "", food: "", tags: [], store: false, bris: null, stoolN: 1, blood: false, sleep: "", wake: "", bf: null, coffee: 0, energy: 0, period: false, cope: [], med: "", medN: "", eff: null, warn: {}, memo: "" };
+  F = e ? JSON.parse(JSON.stringify(e)) : { id: "e" + Date.now(), p: S.cur, date: today(), time: nowHM(), pain, nrs: pain === 1 ? null : 0, area: [], qual: [], start: pain === 1 ? nowHM() : "", dur: "", food: "", tags: [], store: false, bris: null, stoolN: 1, blood: false, sleep: "", wake: "", bf: null, coffee: 0, energy: 0, period: false, school: "", cope: [], med: "", medN: "", eff: null, warn: {}, memo: "" };
   if (!e) { const prev = mine().filter((x) => x.date === F.date && x.sleep).pop(); if (prev) { F.sleep = prev.sleep; F.wake = prev.wake; F.bf = prev.bf; } }
   $("formTitle").textContent = e ? `${md(F.date)} ${F.time} 기록 고치기` : pain === 1 ? "지금 아파요" : "오늘은 괜찮아요";
   $("fFood").value = F.food;
@@ -497,7 +540,7 @@ function paintForm() {
   $("painMore").classList.toggle("hide", F.pain !== 1);
   document.querySelectorAll("#fNrs button").forEach((b) => { const on = F.nrs === Number(b.dataset.v); b.setAttribute("aria-pressed", on); b.style.background = on ? nrsColor(Number(b.dataset.v)) : ""; b.style.color = on && Number(b.dataset.v) < 4 ? "#18202e" : ""; });
   pr("fArea", (v) => F.area.includes(v)); pr("fQual", (v) => F.qual.includes(v)); pr("fTags", (v) => F.tags.includes(v));
-  pr("fBris", (v) => F.bris === Number(v)); pr("fBf", (v) => String(F.bf) === v); pr("fCope", (v) => F.cope.includes(v)); pr("fEff", (v) => F.eff === v);
+  pr("fBris", (v) => F.bris === Number(v)); pr("fBf", (v) => String(F.bf) === v); pr("fCope", (v) => F.cope.includes(v)); pr("fEff", (v) => F.eff === v); pr("fSchool", (v) => F.school === v);
   $("medBox").classList.toggle("hide", !F.cope.includes("약"));
   ["stoolN", "coffee", "energy"].forEach((k) => $("o-" + k).textContent = F[k]);
   const s = $("fSleep").value, w = $("fWake").value;
@@ -509,7 +552,7 @@ $("fNrs").innerHTML = Array.from({ length: 11 }, (_, i) => `<button type="button
 $("fNrs").onclick = (e) => { const b = e.target.closest("button"); if (b) { F.nrs = Number(b.dataset.v); paintForm(); } };
 bindChips("fPain", "pain", false); bindChips("fBf", "bf", false); bindChips("fEff", "eff", false);
 chips("fArea", AREAS, "area", true); chips("fQual", QUALS, "qual", true); chips("fTags", TAGS.concat(NOFOOD), "tags", true);
-$("fTags").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.v === NOFOOD && F.tags.includes(NOFOOD)) { F.tags = [NOFOOD]; $("fFood").value = ""; } else if (b.dataset.v !== NOFOOD) F.tags = F.tags.filter((t) => t !== NOFOOD); paintForm(); }); chips("fCope", COPES, "cope", true);
+$("fTags").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.v === NOFOOD && F.tags.includes(NOFOOD)) { F.tags = [NOFOOD]; $("fFood").value = ""; } else if (b.dataset.v !== NOFOOD) F.tags = F.tags.filter((t) => t !== NOFOOD); paintForm(); }); chips("fCope", COPES, "cope", true); chips("fSchool", SCHOOL, "school", false);
 $("fBris").innerHTML = BRIS.map(([n, l]) => `<button type="button" data-v="${n}">${bsvg(n)}<b>${n ? n + "형" : "없음"}</b>${l}</button>`).join("");
 $("fBris").onclick = (e) => { const b = e.target.closest("button"); if (b) { const v = Number(b.dataset.v); F.bris = F.bris === v ? null : v; paintForm(); } };
 document.querySelectorAll(".step button").forEach((b) => b.onclick = () => { const k = b.dataset.k; F[k] = Math.max(k === "stoolN" ? 1 : 0, Math.min(20, (F[k] || 0) + Number(b.dataset.d))); paintForm(); });
@@ -602,7 +645,7 @@ function renderSum() {
   const s = stats(a, b);
   const medTxt = Object.entries(s.meds).map(([k, v]) => `${k} ${v}회`).join(", ") || "없음";
   const othTxt = Object.entries(s.others).map(([k, v]) => `${k} ${v.n}회(나아짐 ${v.better}회)`).join(", ") || "없음";
-  $("sumOut").innerHTML = `
+  $("sumOut").innerHTML = sigHtml(signal(b), true) + `
   <div class="kpi"><div><b>${s.complete}<small style="font-size:16px">/${s.total}</small></b><span>빠짐없이 기록한 날</span></div><div><b>${s.painDays}</b><span>아팠던 날</span></div><div><b>${s.avg}</b><span>평균 통증(최고 ${s.max})</span></div><div><b>${Object.values(s.meds).reduce((x, y) => x + y, 0)}</b><span>약 먹은 횟수</span></div></div>
   ${s.warnDays.length ? `<div class="warn"><b>경고증상이 기록된 날: ${esc(s.warnDays.join(", "))}</b>진료 때 꼭 말해요.</div>` : ""}
   <h2>무엇을 먹은 날 아팠을까?</h2><p class="mut">그 음식을 먹은 날 중 아팠던 날의 비율(주황)과, 먹지 않은 날 중 아팠던 날의 비율(초록)이에요. 두 막대 차이가 클수록 살펴볼 만해요.</p>
@@ -632,6 +675,7 @@ function reportPages(a, b) {
   <div style="color:#555;margin-bottom:12px">스스로 기록한 내용을 정리한 자료이며 진단이 아닙니다.</div>
   <table style="${TB}"><tr><th style="${TH};width:22%">이니셜 / 생년</th><td style="${TD}">${esc(st.init || "미입력")} / ${esc(st.year || "미입력")}${who && who.id !== "me" ? " (" + esc(who.name) + ")" : ""}</td><th style="${TH};width:18%">기록 기간</th><td style="${TD}">${esc(a)} ~ ${esc(b)}</td></tr>
   <tr><th style="${TH}">기록한 날</th><td style="${TD}">${s.recDays}일(빠짐없이 기록 ${s.complete}일) / 전체 ${s.total}일</td><th style="${TH}">만든 날</th><td style="${TD}">${esc(today())}</td></tr></table>
+  ${(() => { const g = signal(b), L = { red: "빨강(즉시 진료)", yellow: "노랑(진료 권고)", green: "초록(기록 유지)", gray: "판단 보류(기록 7일 미만)" }; return `<table style="${TB}"><tr><th style="${TH};width:22%">진료 연계 신호등</th><td style="${TD}"><b>${L[g.lv]}</b> ${esc(g.msg)}${g.cmp ? "<br>" + esc(g.cmp) : ""}<br><span style="color:#555;font-size:11px">기준: 경고증상 있으면 빨강, 최근 28일 중 통증 4일 이상(Rome IV 빈도 기준 참고) 또는 통증으로 수업이나 학교를 빠진 날이 있으면 노랑. 진단이 아닌 학생간호사 설정 운영 기준.</span></td></tr>${g.v && g.v.date ? `<tr><th style="${TH}">진료 기록</th><td style="${TD}">${esc(g.v.date)} ${esc(g.v.note || "")}</td></tr>` : ""}</table>`; })()}
   <div style="font-weight:700;font-size:15px">통증 요약</div>
   <table style="${TB}"><tr><th style="${TH};width:30%">아팠던 날</th><td style="${TD}">${s.painDays}일 (통증 기록 ${s.painN}회)</td></tr><tr><th style="${TH}">통증 강도(0~10)</th><td style="${TD}">평균 ${s.avg}, 최고 ${s.max}</td></tr><tr><th style="${TH}">주로 아픈 곳</th><td style="${TD}">${esc(s.areas)}</td></tr><tr><th style="${TH}">아픈 느낌</th><td style="${TD}">${esc(s.quals)}</td></tr></table>
   <div style="font-weight:700;font-size:15px">관련 요인: 해당한 날 중 통증이 있던 날의 비율</div>
@@ -644,7 +688,7 @@ function reportPages(a, b) {
   <tr><th style="${TH}">복용한 약</th><td style="${TD}">${esc(Object.entries(s.meds).map(([k, v]) => k + " " + v + "회").join(", ") || "없음")}</td></tr>
   <tr><th style="${TH}">약 이외의 대처</th><td style="${TD}">${esc(Object.entries(s.others).map(([k, v]) => `${k} ${v.n}회(나아짐 ${v.better}회)`).join(", ") || "없음")}</td></tr>
   <tr><th style="${TH}">경고증상</th><td style="${TD}">${s.warnDays.length ? "기록된 날: " + esc(s.warnDays.join(", ")) : "기록 없음"}</td></tr></table></div>`;
-  const rows = mine().filter((e) => e.date >= a && e.date <= b).map((e) => `<tr><td style="${TD}">${md(e.date)}<br>${esc(e.time)}</td><td style="${TD}">${e.pain === 1 ? esc(`${e.nrs}점, ${(e.area || []).join(", ")}${(e.qual || []).length ? ", " + e.qual.join(", ") : ""}${e.dur ? ", " + e.dur : ""}`) : "없음"}</td><td style="${TD}">${esc(e.food || "")}${(e.tags || []).length ? "<br>[" + esc(e.tags.join(", ")) + "]" : ""}${e.store ? "<br>매점" : ""}</td><td style="${TD}">${e.bris > 0 ? e.bris + "형 " + (e.stoolN || 1) + "회" : e.bris === 0 ? "없음" : ""}${e.blood ? "<br>피/검은 변" : ""}</td><td style="${TD}">${e.sleep && e.wake ? esc(e.sleep + "~" + e.wake) : ""}</td><td style="${TD}">${e.bf === 1 ? "○" : e.bf === 0 ? "×" : ""}</td><td style="${TD}">${(e.coffee || 0) + (e.energy || 0) ? `커피 ${e.coffee || 0}, 에너지 ${e.energy || 0}` : ""}</td><td style="${TD}">${esc((e.cope || []).join(", "))}${e.med ? "<br>" + esc(e.med + (e.medN ? " " + e.medN + "알" : "")) : ""}${e.eff ? "<br>→ " + EFF[e.eff] : ""}</td></tr>`);
+  const rows = mine().filter((e) => e.date >= a && e.date <= b).map((e) => `<tr><td style="${TD}">${md(e.date)}<br>${esc(e.time)}</td><td style="${TD}">${e.pain === 1 ? esc(`${e.nrs}점, ${(e.area || []).join(", ")}${(e.qual || []).length ? ", " + e.qual.join(", ") : ""}${e.dur ? ", " + e.dur : ""}${e.school && e.school !== SCHOOL[0] ? ", 학교: " + e.school : ""}`) : "없음"}${isWarn(e) ? "<br><b>경고증상</b>" : ""}</td><td style="${TD}">${esc(e.food || "")}${(e.tags || []).length ? "<br>[" + esc(e.tags.join(", ")) + "]" : ""}${e.store ? "<br>매점" : ""}</td><td style="${TD}">${e.bris > 0 ? e.bris + "형 " + (e.stoolN || 1) + "회" : e.bris === 0 ? "없음" : ""}${e.blood ? "<br>피/검은 변" : ""}</td><td style="${TD}">${e.sleep && e.wake ? esc(e.sleep + "~" + e.wake) : ""}</td><td style="${TD}">${e.bf === 1 ? "○" : e.bf === 0 ? "×" : ""}</td><td style="${TD}">${(e.coffee || 0) + (e.energy || 0) ? `커피 ${e.coffee || 0}, 에너지 ${e.energy || 0}` : ""}</td><td style="${TD}">${esc((e.cope || []).join(", "))}${e.med ? "<br>" + esc(e.med + (e.medN ? " " + e.medN + "알" : "")) : ""}${e.eff ? "<br>→ " + EFF[e.eff] : ""}</td></tr>`);
   const head = `<tr><th style="${TH};width:9%">날짜</th><th style="${TH};width:20%">통증(강도, 부위, 양상)</th><th style="${TH};width:18%">먹은 것</th><th style="${TH};width:10%">대변</th><th style="${TH};width:11%">수면</th><th style="${TH};width:6%">아침</th><th style="${TH};width:10%">카페인</th><th style="${TH}">대처와 효과</th></tr>`;
   const pages = [p1];
   for (let i = 0; i < rows.length; i += 16) pages.push(`<div style="${RS};font-size:12px"><div style="font-weight:700;font-size:15px;margin-bottom:6px">날짜별 기록표 (${esc(a)} ~ ${esc(b)})</div><table style="${TB}">${head}${rows.slice(i, i + 16).join("")}</table></div>`);
@@ -716,12 +760,14 @@ $("sharePdf").onclick = async () => {
 function renderSet() {
   const st = S.settings;
   $("stInit").value = st.init || ""; $("stYear").value = st.year || ""; $("stPhone").value = st.phone || ""; $("stTime").value = st.time || "21:00"; $("stPin").value = st.pin || "";
+  const vv = visitOf() || {}; $("stVisit").value = vv.date || ""; $("stVisitNote").value = vv.note || "";
   $("stSticker").innerHTML = STICKERS.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="${i === (st.sticker || 0)}">${s}</button>`).join("");
   $("stFace").innerHTML = FACE_NAMES.map((nm, i) => `<button type="button" class="fopt" data-i="${i}" aria-pressed="${i === (st.face || 0)}"><b>${nm}</b><span>${Array.from({ length: 11 }, (_, k) => `<i>${face(k, i)}</i>`).join("")}</span></button>`).join("");
   $("profList").innerHTML = S.profiles.map((p) => `<div class="ent"><div class="t"><b>${esc(p.name)}</b>${p.id === "me" ? "" : `<button class="mini" data-rmp="${esc(p.id)}">빼기</button>`}</div></div>`).join("");
 }
 [["stInit", "init"], ["stYear", "year"], ["stPhone", "phone"], ["stTime", "time"]].forEach(([id, k]) => $(id).addEventListener("change", () => { S.settings[k] = $(id).value.trim(); persist(); }));
 $("stPin").addEventListener("change", () => { const v = $("stPin").value.trim(); if (v && !/^\d{4}$/.test(v)) { $("setMsg").textContent = "잠금은 숫자 4자리로 정해요."; return; } S.settings.pin = v; persist(); $("setMsg").textContent = v ? "다음에 열 때부터 잠금 숫자를 물어요." : "잠금을 껐어요."; });
+["stVisit", "stVisitNote"].forEach((id) => $(id).addEventListener("change", () => { S.visits = S.visits || {}; const d = $("stVisit").value, nt = $("stVisitNote").value.trim(); if (d || nt) S.visits[S.cur] = { date: d, note: nt }; else delete S.visits[S.cur]; persist(); }));
 $("stSticker").onclick = (e) => { const b = e.target.closest("button"); if (b) { S.settings.sticker = Number(b.dataset.i); persist(); renderSet(); } };
 $("stFace").onclick = (e) => { const b = e.target.closest("button"); if (b) { S.settings.face = Number(b.dataset.i); persist(); renderSet(); paintFaces(); } };
 $("addProf").onclick = () => { const n = $("newProf").value.trim(); if (!n) return; S.profiles.push({ id: "p" + Date.now(), name: n }); $("newProf").value = ""; persist(); renderWho(); renderSet(); };
@@ -740,7 +786,7 @@ $("demo").onclick = () => {
     if (i === 6) continue;
     const date = addDays(today(), -i), f = foods[(13 - i) % foods.length], dairy = f[1].includes("유제품"), exam = i <= 4;
     const pain = dairy || (exam && i % 2 === 0) ? 1 : 0;
-    S.entries.push({ id: "d" + i, p: "demo", date, time: pain ? "13:40" : "21:10", pain, nrs: pain ? (dairy ? 5 : 3) : 0, area: pain ? ["아랫배"] : [], qual: pain ? ["쿡쿡 찌름", "부글부글"] : [], start: pain ? "13:20" : "", dur: pain ? "30분~1시간" : "", food: f[0], tags: f[1], store: f[0].includes("아이스크림"), bris: pain ? 6 : 4, stoolN: pain ? 2 : 1, blood: false, sleep: exam ? "02:30" : "00:30", wake: "06:40", bf: pain ? 0 : 1, coffee: exam ? 2 : 0, energy: exam && i === 2 ? 1 : 0, period: false, cope: pain ? (i % 3 ? ["온열팩"] : ["약"]) : [], med: pain && !(i % 3) ? "타이레놀" : "", medN: pain && !(i % 3) ? "1" : "", eff: pain ? "better" : null, warn: {}, memo: "" });
+    S.entries.push({ id: "d" + i, p: "demo", date, time: pain ? "13:40" : "21:10", pain, nrs: pain ? (dairy ? 5 : 3) : 0, area: pain ? ["아랫배"] : [], qual: pain ? ["쿡쿡 찌름", "부글부글"] : [], start: pain ? "13:20" : "", dur: pain ? "30분~1시간" : "", food: f[0], tags: f[1], store: f[0].includes("아이스크림"), bris: pain ? 6 : 4, stoolN: pain ? 2 : 1, blood: false, sleep: exam ? "02:30" : "00:30", wake: "06:40", bf: pain ? 0 : 1, coffee: exam ? 2 : 0, energy: exam && i === 2 ? 1 : 0, period: false, cope: pain ? (i % 3 ? ["온열팩"] : ["약"]) : [], med: pain && !(i % 3) ? "타이레놀" : "", medN: pain && !(i % 3) ? "1" : "", eff: pain ? "better" : null, warn: {}, memo: "", school: pain && i === 4 ? "수업을 빠졌어요" : pain ? "보건실에 갔어요" : "" });
   }
   S.cur = "demo"; persist(); renderWho(); $("setMsg").textContent = "가상 예시를 불러왔어요. 위에서 “예시(가상)의 기록”이 선택되었어요."; location.hash = "summary"; show("summary");
 };
