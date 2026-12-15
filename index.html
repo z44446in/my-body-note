@@ -6,6 +6,7 @@
 <title>내 몸 알림장</title>
 <meta name="theme-color" content="#00462a">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="내 몸 알림장">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -32,6 +33,10 @@ button{cursor:pointer}
 header{background:var(--band);color:#fff;padding:14px 0 18px}
 header .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-size:34px;flex:1}
+#mascot{width:64px;height:64px;flex:none;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-3deg)}}
+#bubble{display:inline-block;background:#fffdf1;color:#00462a;border-radius:14px 14px 14px 4px;padding:4px 10px;font:500 14px "Noto Sans KR",sans-serif;margin-top:6px}
+#who{width:100%}
 header small{display:block;font:500 14px "Noto Sans KR",sans-serif;opacity:.9;margin-top:2px}
 #who{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:10px;padding:8px 10px;min-height:44px}
 #who option{color:#14231c}
@@ -40,7 +45,7 @@ nav .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;pad
 nav button{border:0;background:none;border-radius:10px;min-height:44px;font-weight:500;font-size:15px;color:var(--mut)}
 nav button[aria-current=page]{background:var(--soft);color:var(--brand)}
 </style>
-<header><div class="wrap"><h1>내 몸 알림장<small>오늘 내 몸이 어땠는지 적어 두는 알림장</small></h1><select id="who" aria-label="누구의 기록인지 선택"></select></div></header>
+<header><div class="wrap"><span id="mascot"></span><h1>내 몸 알림장<small>오늘 내 몸이 어땠는지 적어 두는 알림장</small><span id="bubble"></span></h1><select id="who" aria-label="누구의 기록인지 선택"></select></div></header>
 <nav><div class="wrap" id="tabs"><button data-v="today">오늘</button><button data-v="calendar">달력</button><button data-v="summary">요약</button><button data-v="send">보내기</button><button data-v="settings">설정</button></div></nav>
 
 <style>
@@ -65,12 +70,13 @@ h2{font-size:26px;margin:18px 0 8px}
 .ent .t{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
 .ent .t b{font-size:17px}
 .ent p{margin:6px 0 0;font-size:15px}
-.mini{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:40px;padding:6px 12px;font-size:14px}
+.mini{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:40px;padding:6px 12px;font-size:14px;white-space:nowrap}
 .pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;color:#fff}
 </style>
 <main class="wrap">
 <section class="view" id="v-today">
   <div id="warnBox"></div>
+  <div id="instNudge"></div>
   <div id="remind"></div>
   <div class="row2"><h2 id="todayTitle">오늘</h2><span class="mut" id="streakTxt"></span></div>
   <div class="streak" id="streak" aria-label="최근 14일 기록 스티커"></div>
@@ -93,7 +99,10 @@ legend{font:22px Jua,sans-serif;padding:0 6px}
 .chips button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}
 .nrs{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
 .nrs button{border:1.5px solid var(--line);border-radius:10px;min-height:52px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:700;padding:2px}
-.nrs button span{font-size:20px;line-height:1}
+.nrs button span{font-size:20px;line-height:1;display:block;height:26px}
+.nrs svg,.fc svg{width:26px;height:26px;display:block}
+.pill svg{width:16px;height:16px;vertical-align:-3px}
+.cal small svg{width:15px;height:15px}
 .nrs button[aria-pressed=true]{color:#fff;border-color:transparent}
 .bris{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .bris button{border:1.5px solid var(--line);border-radius:12px;background:var(--bg);min-height:92px;padding:6px 4px;font-size:13px;line-height:1.25}
@@ -103,6 +112,12 @@ legend{font:22px Jua,sans-serif;padding:0 6px}
 .bris button{word-break:keep-all}
 input[type=text],input[type=time],input[type=email],input[type=tel],input[type=number],input[type=date],select,textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);min-height:46px;padding:8px 12px}
 textarea{min-height:70px;resize:vertical}
+label{display:block}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;text-align:left;line-height:1.3}
+input::-webkit-date-and-time-value{text-align:left}
+details.once{border:1.5px dashed var(--line);border-radius:14px;padding:4px 12px;margin-top:12px;background:var(--bg)}
+details.once summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:15px}
+details.once summary span{font-weight:400;color:var(--mut);margin-left:6px}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .step{display:flex;align-items:center;gap:8px}
 .step button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:20px}
@@ -143,13 +158,15 @@ textarea{min-height:70px;resize:vertical}
     <label class="chk" style="align-self:end"><input type="checkbox" id="fBlood"> 피가 섞이거나 검은 변</label></div>
   </fieldset>
   <fieldset><legend>4. 생활</legend>
+    <div class="g2"><div><span class="lab">커피(잔)</span><div class="step"><button type="button" data-d="-1" data-k="coffee">−</button><output id="o-coffee">0</output><button type="button" data-d="1" data-k="coffee">+</button></div></div>
+    <div><span class="lab">에너지음료(캔)</span><div class="step"><button type="button" data-d="-1" data-k="energy">−</button><output id="o-energy">0</output><button type="button" data-d="1" data-k="energy">+</button></div></div></div>
+    <details class="once" id="once"><summary>하루 한 번만 적는 칸<span id="onceSum"></span></summary>
     <div class="g2"><label><span class="lab">어젯밤 잠든 시각</span><input type="time" id="fSleep"></label><label><span class="lab">일어난 시각</span><input type="time" id="fWake"></label></div>
     <p class="mut" id="sleepCalc"></p>
     <span class="lab">아침을 먹었어요?</span>
     <div class="chips" id="fBf"><button data-v="1">먹었어요</button><button data-v="0">안 먹었어요</button></div>
-    <div class="g2"><div><span class="lab">커피(잔)</span><div class="step"><button type="button" data-d="-1" data-k="coffee">−</button><output id="o-coffee">0</output><button type="button" data-d="1" data-k="coffee">+</button></div></div>
-    <div><span class="lab">에너지음료(캔)</span><div class="step"><button type="button" data-d="-1" data-k="energy">−</button><output id="o-energy">0</output><button type="button" data-d="1" data-k="energy">+</button></div></div></div>
     <label class="chk"><input type="checkbox" id="fPeriod"> 오늘 월경 중이에요</label>
+    </details>
   </fieldset>
   <fieldset><legend>5. 어떻게 했어요?</legend>
     <div class="chips" id="fCope"></div>
@@ -194,8 +211,8 @@ textarea{min-height:70px;resize:vertical}
 .bar .tr i{display:block;height:100%;background:var(--acc);border-radius:8px}
 .bar .tr i.b{background:var(--brand)}
 .bar em{font-style:normal;text-align:right;color:var(--mut);font-size:13px}
-.per{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
-.per label{flex:1}
+.per{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
+.per .mini{grid-column:1/-1;min-height:44px}
 </style>
 <section class="view hide" id="v-summary">
   <h2 style="margin-top:0">기간 요약</h2>
@@ -230,6 +247,15 @@ textarea{min-height:70px;resize:vertical}
 <style>
 .set{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 14px}
 .set h3{font-size:20px;margin-bottom:6px}
+.fopt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:8px 10px;margin:6px 0}
+.fopt[aria-pressed=true]{border:3px solid var(--brand);background:var(--soft)}
+.fopt b{display:block;font-size:14px;margin-bottom:4px}
+.fopt span{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px}
+.fopt i{font-style:normal;font-size:18px;text-align:center;line-height:1}
+.fopt svg{width:100%;height:auto;display:block}
+.guide{display:flex;gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.guide b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--band);color:#fff;display:grid;place-items:center;font-size:14px}
+.guide svg{width:22px;height:22px;vertical-align:-5px}
 .danger{background:var(--warn)}
 </style>
 <section class="view hide" id="v-settings">
@@ -246,9 +272,14 @@ textarea{min-height:70px;resize:vertical}
   </div>
   <div class="set"><h3>나만의 알림장 꾸미기</h3>
     <span class="lab">칭찬 스티커</span><div class="chips" id="stSticker"></div>
-    <span class="lab">통증 얼굴 그림</span><div class="chips" id="stFace"></div>
+    <span class="lab">통증 얼굴 그림</span><div id="stFace"></div>
     <label><span class="lab">매일 기록 시각</span><input type="time" id="stTime"></label>
     <p class="mut">이 시각이 지나도 오늘 기록이 없으면 앱을 열 때 알려 드려요. 휴대폰 푸시 알림은 이 시제품에서 지원하지 않아요.</p>
+  </div>
+  <div class="set hide" id="installBox"><h3>홈 화면에 추가</h3>
+    <p class="mut" id="instTxt">홈 화면에 추가하면 앱처럼 바로 열리고, 기록도 더 안전하게 지켜져요.</p>
+    <button class="btn" id="installBtn" style="width:100%">홈 화면에 추가하기</button>
+    <div id="instGuide"></div>
   </div>
   <div class="set"><h3>잠금과 보관</h3>
     <label><span class="lab">앱 잠금 숫자 4자리(비우면 잠금 없음)</span><input type="text" id="stPin" inputmode="numeric" maxlength="4" pattern="[0-9]*"></label>
@@ -263,6 +294,16 @@ textarea{min-height:70px;resize:vertical}
 </section>
 </main>
 
+<style>
+#stamp{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(0,40,24,.35);padding:16px}
+#stamp .card{background:#fffdf1;color:#14231c;border-radius:24px;padding:24px 22px;text-align:center;max-width:340px;width:100%}
+#stamp .ink{width:150px;height:150px;margin:0 auto 10px;border:6px solid #e0442e;border-radius:50%;display:grid;place-items:center;color:#e0442e;font:30px/1.1 Jua,sans-serif;transform:rotate(-12deg);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+#stamp .ink b{display:block;font-size:34px;font-weight:400}
+@keyframes pop{0%{transform:rotate(-12deg) scale(2.2);opacity:0}100%{transform:rotate(-12deg) scale(1);opacity:1}}
+#stamp p{margin:6px 0 0}
+#stamp .st{font-size:34px}
+</style>
+<div class="hide" id="stamp" role="status"><div class="card"><div class="ink"><span>참<b>잘했어요</b></span></div><div class="st" id="stampSt"></div><p id="stampMsg"></p><button class="btn" id="stampOk" style="margin-top:14px;width:100%">고마워요</button></div></div>
 <div class="dlg hide" id="dlg" role="dialog" aria-modal="true"><div><h3 id="dlgT"></h3><p id="dlgB"></p><div class="save"><button class="btn sec" id="dlgNo">취소</button><button class="btn" id="dlgYes">확인</button></div></div></div>
 <div class="dlg hide" id="lock"><div><h3>내 몸 알림장</h3><p>잠금 숫자 4자리를 입력해요.</p><input type="password" id="lockIn" inputmode="numeric" maxlength="4"><p class="miss" id="lockMsg"></p><div class="save"><button class="btn" id="lockGo">열기</button></div></div></div>
 <div id="repStage" style="position:fixed;left:-10000px;top:0"></div>
@@ -273,6 +314,8 @@ const KEY = "mbn.v1";
 const AREAS = ["윗배", "배꼽 주위", "아랫배", "머리", "다리", "발", "기타"];
 const QUALS = ["쿡쿡 찌름", "부글부글", "쥐어짜듯", "찌릿찌릿", "기타"];
 const TAGS = ["유제품", "찬 것", "기름진 것", "매운 것", "카페인"];
+const NOFOOD = "먹은 거 없음";
+const IS_GH = true;
 const COPES = ["온열팩", "휴식", "화장실", "약", "아무것도 안 함"];
 const WARNS = [["fever", "38℃ 이상 열이 나요"], ["vomit", "계속 토해요"], ["rlq", "오른쪽 아랫배만 아프거나 걸을 때 배가 울려요"], ["over24", "24시간 넘게 아파요"]];
 const BRIS = [[1, "딱딱한 덩어리"], [2, "울퉁불퉁 소시지"], [3, "금 간 소시지"], [4, "매끈한 소시지"], [5, "말랑한 조각"], [6, "흐물흐물"], [7, "물 같음"], [0, "오늘 안 봤어요"]];
@@ -288,7 +331,26 @@ const BSVG = {
 };
 const bsvg = (n) => `<svg viewBox="0 0 64 32" aria-hidden="true" fill="#8b5a2b">${BSVG[n]}</svg>`;
 const STICKERS = ["⭐", "🌷", "🐣", "🍀", "🎈", "🍓"];
-const FACES = [["😀", "🙂", "😐", "🙁", "😣", "😭"], ["🐶", "🐱", "🐰", "🐻", "🐼", "🐯"]];
+const EMO = ["😄", "😊", "🙂", "😐", "😕", "🙁", "😟", "😣", "😖", "😫", "😭"];
+const FACE_NAMES = ["표정 이모지", "색이 변하는 얼굴", "곰돌이"];
+let gid = 0;
+function faceSvg(n, bear, hh) {
+  const id = "g" + (gid++), hue = hh ?? 135 - n * 13.5;
+  const c1 = `hsl(${hue} 80% 78%)`, c2 = `hsl(${hue} 72% 56%)`, ink = "#3b2a22";
+  let f = "";
+  if (n <= 3) f += `<ellipse cx="8.5" cy="19" rx="2.6" ry="1.6" fill="#ff8fa3" opacity=".6"/><ellipse cx="23.5" cy="19" rx="2.6" ry="1.6" fill="#ff8fa3" opacity=".6"/>`;
+  if (n <= 2) f += `<path d="M9 15q2.5-3 5 0M18 15q2.5-3 5 0" stroke="${ink}" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
+  else if (n <= 6) f += `<circle cx="11.5" cy="14.5" r="1.7" fill="${ink}"/><circle cx="20.5" cy="14.5" r="1.7" fill="${ink}"/>`;
+  else f += `<path d="M9 12.5l4 2-4 2M23 12.5l-4 2 4 2" stroke="${ink}" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (n >= 5) { const t = (n - 4) * 0.45; f += `<path d="M8.5 ${10.5 + t}l5 ${-1.2 - t}M23.5 ${10.5 + t}l-5 ${-1.2 - t}" stroke="${ink}" stroke-width="1.5" stroke-linecap="round"/>`; }
+  if (n === 10) f += `<ellipse cx="16" cy="23.5" rx="3.2" ry="3.6" fill="#7a2b1f"/>`;
+  else { const q = Math.max(16.5, Math.min(28, 22 + (4 - n) * 1.25)); f += `<path d="M11 22Q16 ${q} 21 22" stroke="${ink}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`; }
+  if (n >= 8) f += `<path d="M7.5 18.5c1.2 2 1.6 3.2 0 4.2-1.6-1-1.2-2.2 0-4.2z" fill="#5fb6ff"/>`;
+  if (n >= 9) f += `<path d="M24.5 18.5c1.2 2 1.6 3.2 0 4.2-1.6-1-1.2-2.2 0-4.2z" fill="#5fb6ff"/>`;
+  const grad = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>`;
+  if (bear) return `<svg viewBox="0 0 32 32" aria-hidden="true">${grad}<circle cx="7" cy="8" r="5" fill="url(#${id})"/><circle cx="25" cy="8" r="5" fill="url(#${id})"/><circle cx="7" cy="8" r="2.4" fill="#ffc2cf"/><circle cx="25" cy="8" r="2.4" fill="#ffc2cf"/><circle cx="16" cy="17.5" r="13" fill="url(#${id})"/><ellipse cx="16" cy="22.5" rx="6.5" ry="4.8" fill="#fff6ea" opacity=".75"/>${f}</svg>`;
+  return `<svg viewBox="0 0 32 32" aria-hidden="true">${grad}<circle cx="16" cy="16" r="14.5" fill="url(#${id})"/>${f}</svg>`;
+}
 const EFF = { better: "나아졌어요", same: "그대로예요", worse: "더 아파요" };
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -309,7 +371,7 @@ try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign(S, JSON.
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { canSave = false; } };
 const mine = () => S.entries.filter((e) => e.p === S.cur);
 const nrsColor = (n) => n >= 7 ? "#e8452c" : n >= 4 ? "#ff9a6b" : n >= 1 ? "#ffd3bf" : "#cfd8e6";
-const face = (n) => FACES[S.settings.face || 0][Math.min(5, Math.round(n / 2))];
+const face = (n, k) => { k = k ?? (S.settings.face || 0); n = Math.max(0, Math.min(10, Number(n) || 0)); return k === 0 ? EMO[n] : faceSvg(n, k === 2); };
 
 // 하루 단위로 묶기
 function day(date) {
@@ -371,6 +433,7 @@ function warnHtml() {
   return `<div class="warn" role="alert"><b>지금 보건실이나 보호자에게 알리고 병원에 가세요</b>경고증상이 기록되었어요. 참지 말고 바로 알려요.${ph ? `<br>보호자: <a href="tel:${esc(ph.replace(/[^0-9+]/g, ""))}">${esc(ph)} 전화하기</a>` : ""}</div>`;
 }
 function renderToday() {
+  bubble();
   const t = today(), d = parseYmd(t);
   $("todayTitle").textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WK[d.getDay()]}요일`;
   const td = day(t);
@@ -379,8 +442,7 @@ function renderToday() {
   if (!canSave) $("remind").innerHTML += `<div class="note">이 화면에서는 기록을 저장할 수 없어요. 앱을 브라우저에서 직접 열어 주세요.</div>`;
   const days = range(addDays(t, -13), t), st = STICKERS[S.settings.sticker || 0];
   $("streak").innerHTML = days.map((x) => { const y = day(x); return `<i class="${y && y.complete ? "on" : ""}${y && y.pain ? " pain" : ""}" title="${md(x)}">${y && y.complete ? st : ""}</i>`; }).join("");
-  let n = 0, x = td && td.complete ? t : addDays(t, -1);
-  while (true) { const y = day(x); if (y && y.complete) { n++; x = addDays(x, -1); } else break; }
+  const n = streakN();
   $("streakTxt").textContent = n ? `${n}일 연속 기록 중` : "오늘부터 시작해요";
   const pend = mine().filter((e) => e.cope && e.cope.length && !e.cope.includes("아무것도 안 함") && !e.eff && e.date >= addDays(t, -1));
   $("effectAsk").innerHTML = pend.map((e) => `<div class="note"><b>${md(e.date)} ${esc(e.time)}</b>에 ${esc(e.cope.join(", "))} 해 본 결과를 알려 주세요<div class="chips" style="margin-top:8px">${Object.entries(EFF).map(([k, v]) => `<button data-eid="${e.id}" data-eff="${k}">${v}</button>`).join("")}</div></div>`).join("");
@@ -421,7 +483,10 @@ function openForm(pain, e) {
   F = e ? JSON.parse(JSON.stringify(e)) : { id: "e" + Date.now(), p: S.cur, date: today(), time: nowHM(), pain, nrs: pain === 1 ? null : 0, area: [], qual: [], start: pain === 1 ? nowHM() : "", dur: "", food: "", tags: [], store: false, bris: null, stoolN: 1, blood: false, sleep: "", wake: "", bf: null, coffee: 0, energy: 0, period: false, cope: [], med: "", medN: "", eff: null, warn: {}, memo: "" };
   if (!e) { const prev = mine().filter((x) => x.date === F.date && x.sleep).pop(); if (prev) { F.sleep = prev.sleep; F.wake = prev.wake; F.bf = prev.bf; } }
   $("formTitle").textContent = e ? `${md(F.date)} ${F.time} 기록 고치기` : pain === 1 ? "지금 아파요" : "오늘은 괜찮아요";
-  $("fFood").value = F.food; $("fStart").value = F.start; $("fDur").value = F.dur; $("fStore").checked = F.store; $("fBlood").checked = F.blood;
+  $("fFood").value = F.food;
+  const had = mine().filter((x) => x.date === F.date && x.id !== F.id && (x.sleep || x.bf !== null && x.bf !== undefined));
+  $("once").open = !had.length;
+  $("onceSum").textContent = had.length ? "오늘 이미 적었어요. 고치려면 눌러요" : ""; $("fStart").value = F.start; $("fDur").value = F.dur; $("fStore").checked = F.store; $("fBlood").checked = F.blood;
   $("fSleep").value = F.sleep; $("fWake").value = F.wake; $("fPeriod").checked = F.period; $("fMed").value = F.med; $("fMedN").value = F.medN; $("fMemo").value = F.memo;
   $("missTxt").textContent = "";
   show("form"); paintForm();
@@ -443,12 +508,13 @@ $("fWarn").addEventListener("change", (e) => { if (e.target.dataset.w) F.warn[e.
 $("fNrs").innerHTML = Array.from({ length: 11 }, (_, i) => `<button type="button" data-v="${i}"><span class="fc"></span>${i}</button>`).join("");
 $("fNrs").onclick = (e) => { const b = e.target.closest("button"); if (b) { F.nrs = Number(b.dataset.v); paintForm(); } };
 bindChips("fPain", "pain", false); bindChips("fBf", "bf", false); bindChips("fEff", "eff", false);
-chips("fArea", AREAS, "area", true); chips("fQual", QUALS, "qual", true); chips("fTags", TAGS, "tags", true); chips("fCope", COPES, "cope", true);
+chips("fArea", AREAS, "area", true); chips("fQual", QUALS, "qual", true); chips("fTags", TAGS.concat(NOFOOD), "tags", true);
+$("fTags").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.v === NOFOOD && F.tags.includes(NOFOOD)) { F.tags = [NOFOOD]; $("fFood").value = ""; } else if (b.dataset.v !== NOFOOD) F.tags = F.tags.filter((t) => t !== NOFOOD); paintForm(); }); chips("fCope", COPES, "cope", true);
 $("fBris").innerHTML = BRIS.map(([n, l]) => `<button type="button" data-v="${n}">${bsvg(n)}<b>${n ? n + "형" : "없음"}</b>${l}</button>`).join("");
 $("fBris").onclick = (e) => { const b = e.target.closest("button"); if (b) { const v = Number(b.dataset.v); F.bris = F.bris === v ? null : v; paintForm(); } };
 document.querySelectorAll(".step button").forEach((b) => b.onclick = () => { const k = b.dataset.k; F[k] = Math.max(k === "stoolN" ? 1 : 0, Math.min(20, (F[k] || 0) + Number(b.dataset.d))); paintForm(); });
 ["fSleep", "fWake"].forEach((id) => $(id).addEventListener("input", paintForm));
-function paintFaces() { document.querySelectorAll("#fNrs .fc").forEach((s, i) => s.textContent = face(i)); }
+function paintFaces() { document.querySelectorAll("#fNrs .fc").forEach((s, i) => s.innerHTML = face(i)); $("mascot").innerHTML = faceSvg(1, true, 32).replace("<svg ", "<svg width=\"64\" height=\"64\" "); }
 $("bPain").onclick = () => openForm(1); $("bOk").onclick = () => openForm(0);
 $("cancel").onclick = () => show("today");
 $("saveBtn").onclick = () => {
@@ -463,8 +529,23 @@ $("saveBtn").onclick = () => {
   const i = S.entries.findIndex((x) => x.id === F.id);
   if (i >= 0) S.entries[i] = F; else S.entries.push(F);
   S.entries.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-  persist(); location.hash = "today"; show("today");
+  persist(); location.hash = "today"; show("today"); stampShow();
 };
+
+function streakN() { const t = today(); let n = 0, x = day(t) && day(t).complete ? t : addDays(t, -1); while (true) { const y = day(x); if (y && y.complete) { n++; x = addDays(x, -1); } else break; } return n; }
+function stampShow() {
+  const n = streakN(), st = STICKERS[S.settings.sticker || 0];
+  const msg = { 3: "3일 연속! 알림장이 채워지고 있어요.", 7: "일주일 연속! 내 몸 패턴이 보이기 시작해요.", 10: "10일 연속! 이제 거의 다 왔어요.", 14: "14일 완성! 진료 때 보여줄 알림장이 준비됐어요." };
+  $("stampSt").textContent = st.repeat(Math.min(n || 1, 7));
+  $("stampMsg").textContent = msg[n] || (n ? `${n}일째 기록했어요. 오늘도 내 몸을 잘 살폈어요.` : "오늘 기록 완료! 내 몸을 잘 살폈어요.");
+  $("stamp").classList.remove("hide"); $("stampOk").focus();
+}
+$("stampOk").onclick = () => $("stamp").classList.add("hide");
+$("stamp").addEventListener("click", (e) => { if (e.target.id === "stamp") $("stamp").classList.add("hide"); });
+function bubble() {
+  const h = new Date().getHours(), td = day(today());
+  $("bubble").textContent = td && td.pain ? "오늘 많이 아팠죠? 잘 적어 줘서 고마워요" : td ? "오늘도 기록 완료! 최고예요" : h < 11 ? "좋은 아침! 오늘 배는 어때요?" : h < 18 ? "점심은 맛있게 먹었어요?" : "오늘 하루 몸은 어땠어요?";
+}
 
 // 달력
 let calM = new Date(); calM.setDate(1);
@@ -636,7 +717,7 @@ function renderSet() {
   const st = S.settings;
   $("stInit").value = st.init || ""; $("stYear").value = st.year || ""; $("stPhone").value = st.phone || ""; $("stTime").value = st.time || "21:00"; $("stPin").value = st.pin || "";
   $("stSticker").innerHTML = STICKERS.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="${i === (st.sticker || 0)}">${s}</button>`).join("");
-  $("stFace").innerHTML = FACES.map((f, i) => `<button type="button" data-i="${i}" aria-pressed="${i === (st.face || 0)}">${f.join(" ")}</button>`).join("");
+  $("stFace").innerHTML = FACE_NAMES.map((nm, i) => `<button type="button" class="fopt" data-i="${i}" aria-pressed="${i === (st.face || 0)}"><b>${nm}</b><span>${Array.from({ length: 11 }, (_, k) => `<i>${face(k, i)}</i>`).join("")}</span></button>`).join("");
   $("profList").innerHTML = S.profiles.map((p) => `<div class="ent"><div class="t"><b>${esc(p.name)}</b>${p.id === "me" ? "" : `<button class="mini" data-rmp="${esc(p.id)}">빼기</button>`}</div></div>`).join("");
 }
 [["stInit", "init"], ["stYear", "year"], ["stPhone", "phone"], ["stTime", "time"]].forEach(([id, k]) => $(id).addEventListener("change", () => { S.settings[k] = $(id).value.trim(); persist(); }));
@@ -664,6 +745,30 @@ $("demo").onclick = () => {
   S.cur = "demo"; persist(); renderWho(); $("setMsg").textContent = "가상 예시를 불러왔어요. 위에서 “예시(가상)의 기록”이 선택되었어요."; location.hash = "summary"; show("summary");
 };
 
+// 홈 화면 추가
+let deferredInstall = null;
+const standalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const SHARE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="공유"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+function installUI() {
+  if (!IS_GH) return;
+  $("installBox").classList.remove("hide");
+  if (standalone()) { $("instTxt").textContent = "이미 홈 화면에서 열었어요. 이대로 쓰면 돼요."; $("installBtn").classList.add("hide"); $("instNudge").innerHTML = ""; return; }
+  $("instNudge").innerHTML = S.settings.nudgeOff ? "" : `<div class="note"><b>홈 화면에 추가해 주세요</b><br>앱처럼 바로 열리고 기록도 안전하게 지켜져요.<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="mini" id="nudgeGo">추가하는 방법 보기</button><button class="mini" id="nudgeOff">나중에</button></div></div>`;
+}
+$("installBtn").onclick = async () => {
+  if (deferredInstall) { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (e) {} deferredInstall = null; installUI(); return; }
+  $("instGuide").innerHTML = isIOS()
+    ? `<div class="guide"><b>1</b><span>사파리 아래쪽(또는 위쪽)의 공유 버튼 ${SHARE_ICON}을 눌러요.</span></div><div class="guide"><b>2</b><span>목록을 내려 <strong>홈 화면에 추가</strong>를 눌러요.</span></div><div class="guide"><b>3</b><span>오른쪽 위 <strong>추가</strong>를 누르면 끝이에요.</span></div><p class="mut">아이폰은 보안 때문에 웹사이트가 홈 화면에 직접 추가할 수 없어서, 이 세 단계를 한 번만 해 주면 돼요. 사파리가 아닌 앱 안 브라우저(카카오톡 등)라면 먼저 사파리로 열어 주세요.</p>`
+    : `<div class="guide"><b>1</b><span>브라우저 오른쪽 위의 메뉴(점 세 개)를 눌러요.</span></div><div class="guide"><b>2</b><span><strong>홈 화면에 추가</strong> 또는 <strong>앱 설치</strong>를 눌러요.</span></div><p class="mut">크롬에서 열면 이 버튼 한 번으로 바로 설치 창이 뜨기도 해요.</p>`;
+};
+document.addEventListener("click", (e) => {
+  if (e.target.id === "nudgeGo") { location.hash = "settings"; show("settings"); $("installBtn").click(); }
+  if (e.target.id === "nudgeOff") { S.settings.nudgeOff = true; persist(); installUI(); }
+});
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; });
+window.addEventListener("appinstalled", () => { deferredInstall = null; installUI(); });
+
 // 잠금
 function unlock() {
   if (!S.settings.pin) return;
@@ -672,7 +777,8 @@ function unlock() {
   $("lockGo").onclick = go; $("lockIn").onkeydown = (e) => { if (e.key === "Enter") go(); };
 }
 
-renderWho(); paintFaces(); show(location.hash.slice(1) || "today"); unlock();
+renderWho(); paintFaces(); show(location.hash.slice(1) || "today"); installUI(); unlock();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 </script>
 </body>
